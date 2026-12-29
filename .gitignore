@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 venv/
+.venv/
 .env
 *.db
 *.db-wal
@@ -8,3 +9,14 @@ venv/
 metrics.json
 bot.log
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+dashboard/node_modules/
+dashboard/.next/
+dashboard/tsconfig.tsbuildinfo
+dashboard/AGENTS.md
+dashboard/CLAUDE.md
+.DS_Store

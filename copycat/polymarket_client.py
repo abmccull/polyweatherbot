@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 
 import httpx
 
-
 DATA_API = "https://data-api.polymarket.com"
 GAMMA_API = "https://gamma-api.polymarket.com"
 

@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import gzip
-import io
-import xml.etree.ElementTree as ET
-from dataclasses import dataclass, field
-from datetime import datetime, date
+from dataclasses import dataclass
+from datetime import date, datetime
+from xml.etree.ElementTree import ParseError
 
 import httpx
 import pytz
+from defusedxml import ElementTree as ET
 
 from utils.logging import get_logger
+from weather.precipitation import (
+    MonthlyPrecipAccumulator,
+    PrecipReading,
+    parse_precip_remarks,
+)
 from weather.station_map import all_icao_codes, lookup_icao
-from weather.temperature import PreciseTemp, parse_metar_temp, parse_t_group
-from weather.precipitation import PrecipReading, MonthlyPrecipAccumulator, parse_precip_remarks
+from weather.temperature import PreciseTemp, parse_metar_temp
 
 log = get_logger("metar_feed")
 
@@ -90,7 +94,7 @@ class MetarFeed:
         observations = []
         try:
             root = ET.fromstring(raw_xml)
-        except ET.ParseError as e:
+        except ParseError as e:
             log.error("metar_xml_parse_failed", error=str(e))
             return []
 

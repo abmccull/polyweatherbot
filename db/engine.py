@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session, sessionmaker
 from config import Config
 from db.models import Base
 
-
 _session_factory: sessionmaker | None = None
 _engine = None
 

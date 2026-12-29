@@ -12,21 +12,23 @@ Tests cover:
 
 from __future__ import annotations
 
-import pytest
 from datetime import date, datetime, timedelta
-from unittest.mock import MagicMock, AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 import pytz
 
 from config import Config
-from signals.confidence import compute_confidence, ConfidenceFactors
+from signals.confidence import ConfidenceFactors, compute_confidence
 from signals.detector import SignalDetector, TradeSignal
-from weather.temperature import (
-    PreciseTemp, Precision, BucketMatch,
-    temp_hits_bucket, _margin_confidence,
-)
 from weather.metar_feed import DailyHigh
-
+from weather.temperature import (
+    BucketMatch,
+    PreciseTemp,
+    Precision,
+    _margin_confidence,
+    temp_hits_bucket,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures

@@ -5,7 +5,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from markets.discovery import DiscoveredMarket, DiscoveredBucket, DiscoveredPrecipMarket, MarketDiscovery
+from markets.discovery import (
+    DiscoveredMarket,
+    DiscoveredPrecipMarket,
+    MarketDiscovery,
+)
 from utils.logging import get_logger
 
 log = get_logger("registry")

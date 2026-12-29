@@ -5,7 +5,7 @@ import json
 import pytest
 
 from config import Config
-from trading.redeemer import NEG_RISK_ADAPTER_CONTRACT, PositionRedeemer, USDC_ADDRESS
+from trading.redeemer import NEG_RISK_ADAPTER_CONTRACT, USDC_ADDRESS, PositionRedeemer
 
 
 class _Acct:
@@ -32,7 +32,7 @@ async def test_get_redeem_mode_onchain_when_not_proxy():
 
 
 @pytest.mark.asyncio
-async def test_get_redeem_mode_manual_proxy_without_builder_creds():
+async def test_get_redeem_mode_manual_proxy_without_builder_creds(monkeypatch):
     cfg = Config(
         poly_private_key="0x" + "22" * 32,
         poly_funder_address="0x3333333333333333333333333333333333333333",
@@ -46,6 +46,8 @@ async def test_get_redeem_mode_manual_proxy_without_builder_creds():
     async def _is_contract() -> bool:
         return True
     redeemer._is_funder_contract_wallet = _is_contract  # type: ignore[method-assign]
+    # Keep this unit test offline: do not derive CLOB/builder creds over the network.
+    monkeypatch.setattr(redeemer, "_ensure_builder_credentials", lambda: None)
 
     mode = await redeemer.get_redeem_mode()
     assert mode == "manual_proxy_wallet"
@@ -420,7 +422,7 @@ def test_outcome_to_index_sets_prefers_outcome_index():
 
 
 def test_encode_redeem_calldata_matches_ctf_signature():
-    pytest.importorskip("eth_abi")
+    eth_abi = pytest.importorskip("eth_abi")
     cfg = Config(
         poly_private_key="0x" + "99" * 32,
         poly_funder_address="0x9999999999999999999999999999999999999999",
@@ -430,10 +432,16 @@ def test_encode_redeem_calldata_matches_ctf_signature():
 
     calldata = redeemer._encode_redeem_calldata(condition_id, "Over", 1)  # noqa: SLF001
     assert calldata.startswith("0x01b7037c")
-    assert "000000000000000000000000" + USDC_ADDRESS[2:].lower() in calldata.lower()
-    assert condition_id[2:].lower() in calldata.lower()
+    payload = bytes.fromhex(calldata[10:])
+    collateral, parent, cid, index_sets = eth_abi.decode(
+        ["address", "bytes32", "bytes32", "uint256[]"],
+        payload,
+    )
+    assert collateral.lower() == USDC_ADDRESS.lower()
+    assert parent == b"\x00" * 32
+    assert cid.hex() == condition_id[2:].lower()
     # Binary redemption uses the full 1|2 partition for YES/NO markets.
-    assert calldata.lower().endswith("0000000100000000000000000000000000000000000000000000000000000002")
+    assert list(index_sets) == [1, 2]
 
 
 def test_neg_risk_adapter_contract_matches_official_polygon_address():

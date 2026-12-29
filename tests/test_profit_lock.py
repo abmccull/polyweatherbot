@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import pytest
 from types import SimpleNamespace
 
+import pytest
+
 from config import Config
-from db.models import Trade
 from db.engine import get_session
-from trading.position_manager import PositionManager, OpenPosition
+from db.models import Trade
+from trading.position_manager import OpenPosition, PositionManager
 
 
 def _make_buy(session, token_id="tok1", price=0.10, shares=200.0, **kw) -> Trade:

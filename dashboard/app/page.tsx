@@ -1,6 +1,13 @@
 type Summary = {
   metrics?: Record<string, unknown>;
   counts?: Record<string, number>;
+  performance?: {
+    resolved?: number;
+    wins?: number;
+    losses?: number;
+    win_rate?: number | null;
+    net_pnl?: number;
+  };
 };
 
 type Leader = {
@@ -37,6 +44,11 @@ async function api<T>(path: string): Promise<T> {
   return (await resp.json()) as T;
 }
 
+function shortId(value: string | undefined, size: number): string {
+  if (!value) return "-";
+  return value.length > size ? `${value.slice(0, size)}...` : value;
+}
+
 export default async function Page() {
   let summary: Summary = {};
   let leaders: Leader[] = [];
@@ -62,19 +74,29 @@ export default async function Page() {
   const redeemReady = Boolean(balances["redeem_automation_ready"] ?? false);
   const tradableUsdc = Number(balances["tradable_usdc"] ?? 0);
   const redeemableValue = Number(balances["redeemable_value"] ?? 0);
+  const winRate = summary.performance?.win_rate;
+  const netPnl = summary.performance?.net_pnl;
 
   return (
-    <main className="wrap">
-      <h1 className="title">Station Sniper Copycat</h1>
-      <p className="sub">Vercel monitor for live sports copy-trading, locks, and redemption flow.</p>
+    <main id="main" className="wrap">
+      <h1 className="title">Station Sniper Monitor</h1>
+      <p className="sub">
+        Read-only dashboard for bot health, copy-strategy locks, and redemption events. This page
+        does not place orders.
+      </p>
 
-      {err ? <p className="empty">API error: {err}</p> : null}
+      {err ? (
+        <p className="empty error" role="alert">
+          Could not load monitoring data: {err}. Confirm the API is running and API_BASE_URL /
+          API_BEARER_TOKEN match the bot host.
+        </p>
+      ) : null}
 
-      <section className="grid">
+      <section className="grid" aria-label="Runtime summary">
         <article className="panel">
           <div className="k">Runtime Mode</div>
           <div className="v">{mode}</div>
-          <span className="pill">Live Monitor</span>
+          <span className="pill">Monitor</span>
         </article>
         <article className="panel">
           <div className="k">Redemption Mode</div>
@@ -87,11 +109,19 @@ export default async function Page() {
         </article>
         <article className="panel">
           <div className="k">Tradable USDC</div>
-          <div className="v">{tradableUsdc.toFixed(2)}</div>
+          <div className="v">{Number.isFinite(tradableUsdc) ? tradableUsdc.toFixed(2) : "0.00"}</div>
         </article>
         <article className="panel">
           <div className="k">Redeemable Value</div>
-          <div className="v">{redeemableValue.toFixed(2)}</div>
+          <div className="v">{Number.isFinite(redeemableValue) ? redeemableValue.toFixed(2) : "0.00"}</div>
+        </article>
+        <article className="panel">
+          <div className="k">Resolved Copy Win Rate</div>
+          <div className="v">{winRate == null ? "-" : `${(winRate * 100).toFixed(1)}%`}</div>
+        </article>
+        <article className="panel">
+          <div className="k">Resolved Copy PnL</div>
+          <div className="v">{netPnl == null ? "-" : netPnl.toFixed(2)}</div>
         </article>
         <article className="panel">
           <div className="k">Signals Accepted</div>
@@ -101,14 +131,6 @@ export default async function Page() {
           <div className="k">Signals Skipped</div>
           <div className="v">{counts["signals_skipped"] ?? 0}</div>
         </article>
-        <article className="panel">
-          <div className="k">Order Intents</div>
-          <div className="v">{counts["order_intents"] ?? 0}</div>
-        </article>
-        <article className="panel">
-          <div className="k">Redemption Events</div>
-          <div className="v">{counts["redemption_events"] ?? 0}</div>
-        </article>
       </section>
 
       <section className="section panel">
@@ -116,32 +138,35 @@ export default async function Page() {
         {leaders.length === 0 ? (
           <p className="empty">No leader rows yet.</p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Status</th>
-                <th>Tier</th>
-                <th>Trades 60d</th>
-                <th>Active Days 60d</th>
-                <th>Month Sports PnL</th>
-                <th>Wallet</th>
-              </tr>
-            </thead>
-            <tbody>
-              {leaders.map((l) => (
-                <tr key={l.wallet}>
-                  <td>{l.name}</td>
-                  <td>{l.eligibility?.status ?? "-"}</td>
-                  <td>{l.tier ?? "-"}</td>
-                  <td>{l.metrics?.trades_60d ?? "-"}</td>
-                  <td>{l.metrics?.active_days_60d ?? "-"}</td>
-                  <td>{l.metrics?.month_sports_pnl ?? "-"}</td>
-                  <td>{l.wallet.slice(0, 10)}...</td>
+          <div className="table-wrap">
+            <table className="table">
+              <caption className="sr-only">Tracked copy-strategy leaders</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Tier</th>
+                  <th scope="col">Trades 60d</th>
+                  <th scope="col">Active Days 60d</th>
+                  <th scope="col">Month Sports PnL</th>
+                  <th scope="col">Wallet</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {leaders.map((l) => (
+                  <tr key={l.wallet}>
+                    <td>{l.name}</td>
+                    <td>{l.eligibility?.status ?? "-"}</td>
+                    <td>{l.tier ?? "-"}</td>
+                    <td>{l.metrics?.trades_60d ?? "-"}</td>
+                    <td>{l.metrics?.active_days_60d ?? "-"}</td>
+                    <td>{l.metrics?.month_sports_pnl ?? "-"}</td>
+                    <td>{shortId(l.wallet, 10)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -150,28 +175,31 @@ export default async function Page() {
         {locks.filter((l) => l).length === 0 ? (
           <p className="empty">No locks available.</p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Match Key</th>
-                <th>Side</th>
-                <th>Outcome</th>
-                <th>Wallet</th>
-                <th>Opened</th>
-              </tr>
-            </thead>
-            <tbody>
-              {locks.slice(0, 20).map((l) => (
-                <tr key={l.match_key}>
-                  <td>{l.match_key.slice(0, 24)}...</td>
-                  <td>{l.side}</td>
-                  <td>{l.outcome ?? "-"}</td>
-                  <td>{(l.opened_by_wallet ?? "-").slice(0, 10)}...</td>
-                  <td>{l.opened_at ?? "-"}</td>
+          <div className="table-wrap">
+            <table className="table">
+              <caption className="sr-only">Open match locks</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Match Key</th>
+                  <th scope="col">Side</th>
+                  <th scope="col">Outcome</th>
+                  <th scope="col">Wallet</th>
+                  <th scope="col">Opened</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {locks.slice(0, 20).map((l) => (
+                  <tr key={l.match_key}>
+                    <td>{shortId(l.match_key, 24)}</td>
+                    <td>{l.side}</td>
+                    <td>{l.outcome ?? "-"}</td>
+                    <td>{shortId(l.opened_by_wallet, 10)}</td>
+                    <td>{l.opened_at ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -180,26 +208,29 @@ export default async function Page() {
         {redemptions.length === 0 ? (
           <p className="empty">No redemption events yet.</p>
         ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Condition</th>
-                <th>Status</th>
-                <th>Size</th>
-                <th>Time</th>
-              </tr>
-            </thead>
-            <tbody>
-              {redemptions.slice(0, 20).map((r, i) => (
-                <tr key={`${r.condition_id}-${i}`}>
-                  <td>{r.condition_id.slice(0, 18)}...</td>
-                  <td>{r.status}</td>
-                  <td>{r.size}</td>
-                  <td>{r.created_at ?? "-"}</td>
+          <div className="table-wrap">
+            <table className="table">
+              <caption className="sr-only">Recent redemption events</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Condition</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Size</th>
+                  <th scope="col">Time</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {redemptions.slice(0, 20).map((r, i) => (
+                  <tr key={`${r.condition_id}-${i}`}>
+                    <td>{shortId(r.condition_id, 18)}</td>
+                    <td>{r.status}</td>
+                    <td>{r.size}</td>
+                    <td>{r.created_at ?? "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </main>

@@ -5,13 +5,11 @@ from __future__ import annotations
 import argparse
 import asyncio
 import signal
-import sys
 from datetime import datetime, timezone
 
 from config import Config
 from copycat.engine import CopycatEngine
-from db.engine import init_db, cleanup_old_data
-from observability import write_metrics_snapshot, write_copy_metrics_snapshot
+from db.engine import cleanup_old_data, init_db
 from learning.calibrator import ConfidenceCalibrator
 from learning.optimizer import ParameterOptimizer, restore_tunable_params
 from learning.self_learner import SelfLearner
@@ -19,6 +17,7 @@ from learning.tracker import TradeTracker
 from markets.discovery import MarketDiscovery
 from markets.realtime import ClobMarketFeed
 from markets.registry import MarketRegistry
+from observability import write_copy_metrics_snapshot, write_metrics_snapshot
 from settlement.noaa import NOAAClient
 from settlement.open_meteo import OpenMeteoClient
 from signals.detector import SignalDetector
@@ -28,7 +27,7 @@ from trading.portfolio import Portfolio
 from trading.position_manager import PositionManager
 from trading.reconciliation import ExecutionReconciler
 from trading.redeemer import PositionRedeemer
-from utils.logging import setup_logging, get_logger
+from utils.logging import get_logger, setup_logging
 from utils.redemption_schedule import is_within_quiet_hours, next_redemption_run_utc
 from weather.metar_feed import MetarFeed
 from weather.nws_feed import NWSFeed
@@ -178,7 +177,7 @@ class StationSniper:
         while self._running:
             try:
                 # 1. Poll METAR cache (updates daily highs AND monthly precip)
-                observations = await self.metar_feed.poll()
+                await self.metar_feed.poll()
 
                 # 2. Refresh order book prices for active markets
                 await self._refresh_prices()

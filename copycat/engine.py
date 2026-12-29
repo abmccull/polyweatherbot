@@ -9,9 +9,13 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 
 from config import Config
-from copycat.leaders import SEED_LEADERS, SeedLeader
+from copycat.leaders import SEED_LEADERS
 from copycat.polymarket_client import PolymarketDataClient
-from copycat.rules import build_match_key, classify_duplicate_reason, compute_max_copy_price
+from copycat.rules import (
+    build_match_key,
+    classify_duplicate_reason,
+    compute_max_copy_price,
+)
 from db.engine import get_session
 from db.models import (
     CopyOrderIntent,
@@ -23,7 +27,7 @@ from db.models import (
     RedemptionEvent,
 )
 from trading.executor import TradeExecutor
-from trading.redeemer import RedemptionResult, PositionRedeemer
+from trading.redeemer import PositionRedeemer, RedemptionResult
 from utils.logging import get_logger
 
 log = get_logger("copycat")
@@ -78,7 +82,6 @@ class CopycatEngine:
         self._next_leader_refresh_at = now + timedelta(hours=max(1, self._config.leader_refresh_hours))
 
         self._upsert_seed_profiles()
-        wallets = [s.wallet.lower() for s in SEED_LEADERS]
         today = now.date().isoformat()
         cutoff_ts = int((now - timedelta(days=max(1, self._config.copy_activity_window_days))).timestamp())
 
@@ -172,9 +175,9 @@ class CopycatEngine:
             return
         if self._config.copy_core_poll_priority:
             leaders.sort(
-                key=lambda l: (
-                    0 if (l.status or "").lower() == "core" else 1,
-                    (l.name or "").lower(),
+                key=lambda leader: (
+                    0 if (leader.status or "").lower() == "core" else 1,
+                    (leader.name or "").lower(),
                 )
             )
         per_wallet_delay = max(1.0, float(self._config.copy_poll_seconds) / float(len(leaders)))

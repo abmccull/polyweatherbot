@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import time
@@ -27,9 +28,17 @@ from db.models import (
 )
 
 
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.lower() in ("true", "1", "yes")
+
+
 DB_PATH = os.getenv("DB_PATH", "station_sniper.db")
 DB_URL = f"sqlite:///{Path(DB_PATH).resolve()}"
 API_BEARER_TOKEN = os.getenv("API_BEARER_TOKEN", "")
+API_ALLOW_UNAUTHENTICATED = _env_bool("API_ALLOW_UNAUTHENTICATED", False)
 METRICS_FILE = Path(os.getenv("METRICS_FILE", "metrics.json"))
 RATE_LIMIT_PER_MIN = int(os.getenv("API_RATE_LIMIT_PER_MIN", "120"))
 
@@ -47,12 +56,26 @@ def _iso(dt: datetime | None) -> str | None:
     return dt.replace(tzinfo=timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _tokens_match(provided: str, expected: str) -> bool:
+    """Constant-time comparison that still rejects length mismatches."""
+    provided_bytes = provided.encode("utf-8")
+    expected_bytes = expected.encode("utf-8")
+    if len(provided_bytes) != len(expected_bytes):
+        hmac.compare_digest(expected_bytes, expected_bytes)
+        return False
+    return hmac.compare_digest(provided_bytes, expected_bytes)
+
+
 def _check_auth(request: Request) -> None:
-    if not API_BEARER_TOKEN:
+    if request.url.path == "/api/v1/health":
         return
+    if not API_BEARER_TOKEN:
+        if API_ALLOW_UNAUTHENTICATED:
+            return
+        raise HTTPException(status_code=401, detail="unauthorized")
     raw = request.headers.get("Authorization", "")
     token = raw.replace("Bearer ", "", 1).strip() if raw.startswith("Bearer ") else ""
-    if token != API_BEARER_TOKEN:
+    if not _tokens_match(token, API_BEARER_TOKEN):
         raise HTTPException(status_code=401, detail="unauthorized")
 
 
@@ -82,7 +105,6 @@ def health():
     return {
         "ok": True,
         "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "db_path": str(Path(DB_PATH).resolve()),
     }
 
 
@@ -167,7 +189,7 @@ def positions():
 @app.get("/api/v1/trades")
 def trades(window: str = Query(default="7d", pattern="^(1d|7d|30d)$")):
     day_map = {"1d": 1, "7d": 7, "30d": 30}
-    since = datetime.utcnow() - timedelta(days=day_map[window])
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=day_map[window])
     session = SessionLocal()
     try:
         rows = (

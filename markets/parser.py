@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, date
+from datetime import date, datetime
 
 from dateutil import parser as dateutil_parser
-
 
 # ---------------------------------------------------------------------------
 # Temperature markets

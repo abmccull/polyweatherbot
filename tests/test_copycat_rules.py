@@ -5,7 +5,11 @@ import pytest
 
 from config import Config
 from copycat.engine import CopycatEngine, LeaderRuntime
-from copycat.rules import build_match_key, classify_duplicate_reason, compute_max_copy_price
+from copycat.rules import (
+    build_match_key,
+    classify_duplicate_reason,
+    compute_max_copy_price,
+)
 
 
 def test_max_copy_price_uses_abs_and_relative_cap():

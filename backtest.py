@@ -63,18 +63,17 @@ def run_backtest(
     engine = create_engine(db_url, echo=False)
 
     # Run migrations so the DB schema matches the ORM model
-    from sqlalchemy import text
     Base.metadata.create_all(engine)
     from db.engine import (
-        _migrate_add_precip_columns,
-        _migrate_add_fee_column,
-        _migrate_add_exit_columns,
-        _migrate_add_requested_columns,
-        _migrate_add_expected_columns,
         _migrate_add_calibration_columns,
-        _migrate_fix_sell_trades,
-        _migrate_fix_failed_order_rows,
+        _migrate_add_exit_columns,
+        _migrate_add_expected_columns,
+        _migrate_add_fee_column,
+        _migrate_add_precip_columns,
+        _migrate_add_requested_columns,
         _migrate_backfill_sell_parent_links,
+        _migrate_fix_failed_order_rows,
+        _migrate_fix_sell_trades,
     )
     _migrate_add_precip_columns(engine)
     _migrate_add_fee_column(engine)
