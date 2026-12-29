@@ -5,7 +5,7 @@ from __future__ import annotations
 import calendar
 import json
 from dataclasses import dataclass
-from datetime import datetime, date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -13,7 +13,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import object_session
 
 from db.engine import get_session
-from db.models import Trade, DailyPnL, SignalCandidate
+from db.models import DailyPnL, SignalCandidate, Trade
 from utils.logging import get_logger
 
 try:
@@ -28,7 +28,7 @@ except Exception:  # pragma: no cover - copycat-only deployments may omit weathe
 
 try:
     from weather.station_map import lookup_city, lookup_ghcnd
-    from weather.temperature import temp_hits_bucket, PreciseTemp, Precision
+    from weather.temperature import PreciseTemp, Precision, temp_hits_bucket
 except Exception:  # pragma: no cover - copycat-only deployments may omit weather modules
     lookup_city = None  # type: ignore[assignment]
     lookup_ghcnd = None  # type: ignore[assignment]

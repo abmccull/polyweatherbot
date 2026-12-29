@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from config import Config, TunableParam
 from db.engine import get_session
 from db.models import ParameterAdjustment
-from learning.tracker import TradeTracker, TradeStats
+from learning.tracker import TradeStats, TradeTracker
 from utils.logging import get_logger
 
 log = get_logger("optimizer")

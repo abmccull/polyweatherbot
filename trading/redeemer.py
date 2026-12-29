@@ -10,8 +10,8 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_DOWN
 from datetime import datetime, timezone
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 
 import httpx

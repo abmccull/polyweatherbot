@@ -57,6 +57,8 @@ DB_PATH=station_sniper.db \
 ./scripts/run_copycat_api.sh
 ```
 
+The API binds to `127.0.0.1` by default. Set `API_HOST=0.0.0.0` only when a reverse proxy or private network needs it. Unauthenticated access requires `API_ALLOW_UNAUTHENTICATED=true` and should stay local.
+
 ## 3) Vercel dashboard env
 
 In Vercel project settings:

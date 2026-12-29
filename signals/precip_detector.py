@@ -7,12 +7,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from config import Config
-from markets.discovery import DiscoveredPrecipMarket, DiscoveredPrecipBucket
+from markets.discovery import DiscoveredPrecipMarket
 from markets.parser import PrecipBucketInfo
-from signals.confidence import ConfidenceFactors
 from utils.logging import get_logger
 from weather.metar_feed import MetarFeed
-from weather.precipitation import MonthlyPrecipAccumulator
 
 log = get_logger("precip_detector")
 

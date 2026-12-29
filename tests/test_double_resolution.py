@@ -9,7 +9,7 @@ import pytest
 
 from db.engine import get_session
 from db.models import Trade
-from learning.tracker import TradeTracker, TradeStats
+from learning.tracker import TradeStats, TradeTracker
 
 
 def _make_buy(session, token_id="tok1", city="Chicago", price=0.20,
@@ -88,7 +88,6 @@ class TestSellTradesExcludedFromStats:
         # SELL trade with resolved_correct=None should NOT be picked up
         _make_sell(db_session)
 
-        tracker = TradeTracker()
         session = get_session()
         try:
             unresolved = session.query(Trade).filter(

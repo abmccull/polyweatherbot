@@ -7,10 +7,10 @@ import pytest
 from config import Config
 from trading.sizing import (
     compute_size_kelly,
+    drawdown_throttle,
     effective_max_bet,
     kelly_fraction,
     kelly_multiplier_for_confidence,
-    drawdown_throttle,
 )
 
 

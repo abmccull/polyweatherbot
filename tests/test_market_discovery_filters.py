@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from datetime import date
+
 import httpx
 import pytest
 
-from markets.discovery import MarketDiscovery, DiscoveredMarket
+from markets.discovery import DiscoveredMarket, MarketDiscovery
 from markets.parser import MarketInfo
 
 

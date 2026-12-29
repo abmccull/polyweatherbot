@@ -9,7 +9,7 @@ from sqlalchemy import func, or_
 from config import Config
 from db.engine import get_session
 from db.models import Trade
-from db.state import save_state, load_state
+from db.state import load_state, save_state
 from utils.logging import get_logger
 
 log = get_logger("portfolio")

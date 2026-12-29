@@ -8,14 +8,14 @@ from typing import Any
 import httpx
 
 from markets.parser import (
-    MarketInfo,
     BucketInfo,
-    PrecipMarketInfo,
+    MarketInfo,
     PrecipBucketInfo,
-    parse_event_title,
+    PrecipMarketInfo,
     parse_bucket_question,
-    parse_precip_event_title,
+    parse_event_title,
     parse_precip_bucket_question,
+    parse_precip_event_title,
 )
 from utils.logging import get_logger
 from weather.station_map import lookup_city
